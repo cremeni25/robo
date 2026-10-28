@@ -1,16 +1,23 @@
 name: ROBÔ GLOBAL B1 Core Smoke
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
   push:
     branches: [main]
     paths:
       - '.github/workflows/b1-core-smoke.yml'
       - 'scripts/smoke_b1_core.py'
+permissions:
+  contents: read
+concurrency:
+  group: robo-global-b1-production-check
+  cancel-in-progress: false
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Check live public API and canonical Core
-        run: python scripts/smoke_b1_core.py
+        run: python -u scripts/smoke_b1_core.py

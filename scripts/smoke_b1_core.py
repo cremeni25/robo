@@ -12,10 +12,10 @@ from urllib.parse import quote
 API = "https://robo-global-api-v2.onrender.com"
 CORE = "https://robo-global-core-v1.onrender.com"
 
-def check(url, expected_status, validate=None):
+def check(url, expected_status, validate=None, *, timeout=20):
     request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "RoboGlobal-ReadOnlySmoke/1"})
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             status = response.status
             body = response.read(262144)
     except urllib.error.HTTPError as error:
@@ -50,6 +50,12 @@ def check_offers_core(data):
         assert item["url"] == "/r/" + item["id"], "noncanonical Core redirect"
 
 def main():
+    # Allow the existing free Core instance to start before testing DB-backed
+    # routes. Startup already starts its own acquisition scheduler; no ingest
+    # credentials or replacement worker are needed by this read-only check.
+    def core_ready(data):
+        assert data.get("status") == "ok" and data.get("service") == "robo-global-core"
+    check(CORE + "/health", 200, core_ready, timeout=90)
     check(API + "/status", 200)
     niches = check(API + "/public/nichos", 200, check_catalog)
     check(CORE + "/v1/public/catalog", 200, check_offers_core)
